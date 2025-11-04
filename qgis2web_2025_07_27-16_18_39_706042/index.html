@@ -1,0 +1,884 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/L.Control.Locate.min.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/MarkerCluster.css">
+        <link rel="stylesheet" href="css/MarkerCluster.Default.css">
+        <link rel="stylesheet" href="css/leaflet-search.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <link rel="stylesheet" href="css/leaflet-measure.css">
+        <style>
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+        }
+        </style>
+        <title>PETA KAWASAN KONSERVASI WILAYAH KERJA BALAI BESAR KSDA JAWA BARAT</title>
+    </head>
+    <body>
+        <div id="map">
+        </div>
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/L.Control.Locate.min.js"></script>
+        <script src="js/multi-style-layer.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="js/leaflet-measure.js"></script>
+        <script src="js/leaflet.markercluster.js"></script>
+        <script src="js/leaflet-search.js"></script>
+        <script src="data/BlokPengelolaanKKJabar_2.js"></script>
+        <script src="data/RisalahKawasan_3.js"></script>
+        <script src="data/PermasalahanKKJabar_4.js"></script>
+        <script src="data/SebaranKehatiKKJawaBarat_5.js"></script>
+        <script src="data/KTHJABAR_6.js"></script>
+        <script src="data/SumberAirJABAR_7.js"></script>
+        <script src="data/SatwaPrioritasKKJabar_8.js"></script>
+        <script>
+        var highlightLayer;
+        function highlightFeature(e) {
+            highlightLayer = e.target;
+
+            if (e.target.feature.geometry.type === 'LineString' || e.target.feature.geometry.type === 'MultiLineString') {
+              highlightLayer.setStyle({
+                color: '#ffff00',
+              });
+            } else {
+              highlightLayer.setStyle({
+                fillColor: '#ffff00',
+                fillOpacity: 1
+              });
+            }
+        }
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:28, minZoom:1
+        }).fitBounds([[-10.85922217845853,95.26325859046929],[0.9662410941726272,114.19299257441497]]);
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/tomchadwin/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        // remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        // add class to format popup if it contains media
+		function addClassToPopupIfMedia(content, popup) {
+			var tempDiv = document.createElement('div');
+			tempDiv.innerHTML = content;
+			if (tempDiv.querySelector('td img')) {
+				popup._contentNode.classList.add('media');
+					// Delay to force the redraw
+					setTimeout(function() {
+						popup.update();
+					}, 10);
+			} else {
+				popup._contentNode.classList.remove('media');
+			}
+		}
+        var title = new L.Control({'position':'topright'});
+        title.onAdd = function (map) {
+            this._div = L.DomUtil.create('div', 'info');
+            this.update();
+            return this._div;
+        };
+        title.update = function () {
+            this._div.innerHTML = '<h2>PETA KAWASAN KONSERVASI WILAYAH KERJA BALAI BESAR KSDA JAWA BARAT</h2>';
+        };
+        title.addTo(map);
+        var abstract = new L.Control({'position':'bottomleft'});
+        abstract.onAdd = function (map) {
+            this._div = L.DomUtil.create('div',
+            'leaflet-control abstract');
+            this._div.id = 'abstract'
+                this._div.setAttribute("onmouseenter", "abstract.show()");
+                this._div.setAttribute("onmouseleave", "abstract.hide()");
+                this.hide();
+                return this._div;
+            };
+            abstract.hide = function () {
+                this._div.classList.remove("abstractUncollapsed");
+                this._div.classList.add("abstract");
+                this._div.innerHTML = 'i'
+            }
+            abstract.show = function () {
+                this._div.classList.remove("abstract");
+                this._div.classList.add("abstractUncollapsed");
+                this._div.innerHTML = 'WEBGIS INI BALAI BESAR KSDA JAWA BARAT MEMUAT DATA DAN INFORMASI RISALAH KAWASAN,<br />POTENSI KEANEKARAGAMAN HAYATI,BERUPA TUMBUHAN DAN SATWA LIAR YANG <br />DILINDUNGI DAN TIDAK DILINDUNGI, SUMBER AIR SERTA PERMASALAHAN DI KAWASAN KONSERVASI <br />LINGKUP JAWA BARAT - BANTEN';
+        };
+        abstract.addTo(map);
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+        L.control.locate({locateOptions: {maxZoom: 19}}).addTo(map);
+        var measureControl = new L.Control.Measure({
+            position: 'topleft',
+            primaryLengthUnit: 'meters',
+            secondaryLengthUnit: 'kilometers',
+            primaryAreaUnit: 'sqmeters',
+            secondaryAreaUnit: 'hectares'
+        });
+        measureControl.addTo(map);
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].innerHTML = '';
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].className += ' fas fa-ruler';
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+        }
+        map.createPane('pane_GoogleRoad_0');
+        map.getPane('pane_GoogleRoad_0').style.zIndex = 400;
+        var layer_GoogleRoad_0 = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+            pane: 'pane_GoogleRoad_0',
+            opacity: 1.0,
+            attribution: '<a href="https://www.google.at/permissions/geoguidelines/attr-guide.html">Map data ©2015 Google</a>',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 20
+        });
+        layer_GoogleRoad_0;
+        map.addLayer(layer_GoogleRoad_0);
+        map.createPane('pane_GoogleHybrid_1');
+        map.getPane('pane_GoogleHybrid_1').style.zIndex = 401;
+        var layer_GoogleHybrid_1 = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+            pane: 'pane_GoogleHybrid_1',
+            opacity: 1.0,
+            attribution: '<a href="https://www.google.at/permissions/geoguidelines/attr-guide.html">Map data ©2015 Google</a>',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 20
+        });
+        layer_GoogleHybrid_1;
+        map.addLayer(layer_GoogleHybrid_1);
+        function pop_BlokPengelolaanKKJabar_2(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2"><strong>KAWASAN</strong><br />' + (feature.properties['Nama'] !== null ? autolinker.link(String(feature.properties['Nama']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>BLOK</strong><br />' + (feature.properties['zonablok'] !== null ? autolinker.link(String(feature.properties['zonablok']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>Luasan</strong><br />' + (feature.properties['Luasan'] !== null ? autolinker.link(String(feature.properties['Luasan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_BlokPengelolaanKKJabar_2_0(feature) {
+            switch(String(feature.properties['zonablok'])) {
+                case 'Belum Penataan':
+                    return {
+                pane: 'pane_BlokPengelolaanKKJabar_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.4)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(204,14,218,0.4)',
+                interactive: true,
+            }
+                    break;
+                case 'Khusus':
+                    return {
+                pane: 'pane_BlokPengelolaanKKJabar_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(125,119,119,0.4)',
+                interactive: true,
+            }
+                    break;
+                case 'Pemanfaatan':
+                    return {
+                pane: 'pane_BlokPengelolaanKKJabar_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(22,200,13,0.4)',
+                interactive: true,
+            }
+                    break;
+                case 'Perlindungan':
+                    return {
+                pane: 'pane_BlokPengelolaanKKJabar_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(225,45,63,0.4)',
+                interactive: true,
+            }
+                    break;
+                case 'Perlindungan Bahari':
+                    return {
+                pane: 'pane_BlokPengelolaanKKJabar_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(217,31,55,0.4)',
+                interactive: true,
+            }
+                    break;
+                case 'Rehabilitasi':
+                    return {
+                pane: 'pane_BlokPengelolaanKKJabar_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(79,235,219,0.4)',
+                interactive: true,
+            }
+                    break;
+                case 'Religi Budaya Sejarah':
+                    return {
+                pane: 'pane_BlokPengelolaanKKJabar_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.4)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(160,75,230,0.4)',
+                interactive: true,
+            }
+                    break;
+                case 'Tradisional':
+                    return {
+                pane: 'pane_BlokPengelolaanKKJabar_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(130,57,6,0.4)',
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_BlokPengelolaanKKJabar_2');
+        map.getPane('pane_BlokPengelolaanKKJabar_2').style.zIndex = 402;
+        map.getPane('pane_BlokPengelolaanKKJabar_2').style['mix-blend-mode'] = 'normal';
+        var layer_BlokPengelolaanKKJabar_2 = new L.geoJson(json_BlokPengelolaanKKJabar_2, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_BlokPengelolaanKKJabar_2',
+            layerName: 'layer_BlokPengelolaanKKJabar_2',
+            pane: 'pane_BlokPengelolaanKKJabar_2',
+            onEachFeature: pop_BlokPengelolaanKKJabar_2,
+            style: style_BlokPengelolaanKKJabar_2_0,
+        });
+        bounds_group.addLayer(layer_BlokPengelolaanKKJabar_2);
+        map.addLayer(layer_BlokPengelolaanKKJabar_2);
+        function pop_RisalahKawasan_3(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2"><strong>KAWASAN</strong><br />' + (feature.properties['N_KWS'] !== null ? autolinker.link(String(feature.properties['N_KWS']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>LUAS PENETAPAN</strong><br />' + (feature.properties['LS_TAP'] !== null ? autolinker.link(String(feature.properties['LS_TAP']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>TIPE TUTUPAN LAHAN</strong><br />' + (feature.properties['VER_PL'] !== null ? autolinker.link(String(feature.properties['VER_PL']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>TIPE EKOSISTEM</strong><br />' + (feature.properties['VER_2_5'] !== null ? autolinker.link(String(feature.properties['VER_2_5']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>SK_Tunjuk</strong><br />' + (feature.properties['SK_Tunjuk'] !== null ? autolinker.link(String(feature.properties['SK_Tunjuk']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>SK_Tetap</strong><br />' + (feature.properties['SK_Tetap'] !== null ? autolinker.link(String(feature.properties['SK_Tetap']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>Luas_Poli</strong><br />' + (feature.properties['Luas_Poli'] !== null ? autolinker.link(String(feature.properties['Luas_Poli']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>NPK_Mandat</strong><br />' + (feature.properties['NPK_Mandat'] !== null ? autolinker.link(String(feature.properties['NPK_Mandat']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_RisalahKawasan_3_0() {
+            return {
+                pane: 'pane_RisalahKawasan_3',
+                opacity: 1,
+                color: 'rgba(238,22,202,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 3.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(251,20,236,0.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_RisalahKawasan_3');
+        map.getPane('pane_RisalahKawasan_3').style.zIndex = 403;
+        map.getPane('pane_RisalahKawasan_3').style['mix-blend-mode'] = 'normal';
+        var layer_RisalahKawasan_3 = new L.geoJson(json_RisalahKawasan_3, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_RisalahKawasan_3',
+            layerName: 'layer_RisalahKawasan_3',
+            pane: 'pane_RisalahKawasan_3',
+            onEachFeature: pop_RisalahKawasan_3,
+            style: style_RisalahKawasan_3_0,
+        });
+        bounds_group.addLayer(layer_RisalahKawasan_3);
+        map.addLayer(layer_RisalahKawasan_3);
+        function pop_PermasalahanKKJabar_4(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2"><strong>KAWASAN</strong><br />' + (feature.properties['N_KWS'] !== null ? autolinker.link(String(feature.properties['N_KWS']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>JENIS PERMASALAHAN</strong><br />' + (feature.properties['VER_PL'] !== null ? autolinker.link(String(feature.properties['VER_PL']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>Luas</strong><br />' + (feature.properties['Luas'] !== null ? autolinker.link(String(feature.properties['Luas']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        var pattern_PermasalahanKKJabar_4_0 = new L.StripePattern({
+            weight: 0.3,
+            spaceWeight: 2.0,
+            color: '#000000',
+            opacity: 0.755,
+            spaceOpacity: 0,
+            angle: 315
+        });
+        pattern_PermasalahanKKJabar_4_0.addTo(map);
+        function style_PermasalahanKKJabar_4_0() {
+            return {
+                pane: 'pane_PermasalahanKKJabar_4',
+                stroke: false,
+                fillOpacity: 1,
+                fillPattern: pattern_PermasalahanKKJabar_4_0,
+                interactive: true,
+            }
+        }
+        var pattern_PermasalahanKKJabar_4_1 = new L.StripePattern({
+            weight: 0.3,
+            spaceWeight: 2.0,
+            color: '#000000',
+            opacity: 0.755,
+            spaceOpacity: 0,
+            angle: 225
+        });
+        pattern_PermasalahanKKJabar_4_1.addTo(map);
+        function style_PermasalahanKKJabar_4_1() {
+            return {
+                pane: 'pane_PermasalahanKKJabar_4',
+                stroke: false,
+                fillOpacity: 1,
+                fillPattern: pattern_PermasalahanKKJabar_4_1,
+                interactive: true,
+            }
+        }
+        function style_PermasalahanKKJabar_4_2() {
+            return {
+                pane: 'pane_PermasalahanKKJabar_4',
+                opacity: 1,
+                color: 'rgba(0,0,0,0.755)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 2.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+        }
+        map.createPane('pane_PermasalahanKKJabar_4');
+        map.getPane('pane_PermasalahanKKJabar_4').style.zIndex = 404;
+        map.getPane('pane_PermasalahanKKJabar_4').style['mix-blend-mode'] = 'normal';
+        var layer_PermasalahanKKJabar_4 = new L.geoJson.multiStyle(json_PermasalahanKKJabar_4, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_PermasalahanKKJabar_4',
+            layerName: 'layer_PermasalahanKKJabar_4',
+            pane: 'pane_PermasalahanKKJabar_4',
+            onEachFeature: pop_PermasalahanKKJabar_4,
+            styles: [style_PermasalahanKKJabar_4_0,style_PermasalahanKKJabar_4_1,style_PermasalahanKKJabar_4_2,]
+        });
+        bounds_group.addLayer(layer_PermasalahanKKJabar_4);
+        map.addLayer(layer_PermasalahanKKJabar_4);
+        function pop_SebaranKehatiKKJawaBarat_5(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2"><strong>Nama Ilmiah</strong><br />' + (feature.properties['NAMIL'] !== null ? autolinker.link(String(feature.properties['NAMIL']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>Nama Lokal</strong><br />' + (feature.properties['NAMLOK'] !== null ? autolinker.link(String(feature.properties['NAMLOK']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>X</strong><br />' + (feature.properties['X'] !== null ? autolinker.link(String(feature.properties['X']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>Y</strong><br />' + (feature.properties['Y'] !== null ? autolinker.link(String(feature.properties['Y']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_SebaranKehatiKKJawaBarat_5_0() {
+            return {
+                pane: 'pane_SebaranKehatiKKJawaBarat_5',
+        rotationAngle: 0.0,
+        rotationOrigin: 'center center',
+        icon: L.icon({
+            iconUrl: 'markers/SebaranKehatiKKJawaBarat_5.svg',
+            iconSize: [19.0, 19.0]
+        }),
+                interactive: true,
+            }
+        }
+        map.createPane('pane_SebaranKehatiKKJawaBarat_5');
+        map.getPane('pane_SebaranKehatiKKJawaBarat_5').style.zIndex = 405;
+        map.getPane('pane_SebaranKehatiKKJawaBarat_5').style['mix-blend-mode'] = 'normal';
+        var layer_SebaranKehatiKKJawaBarat_5 = new L.geoJson(json_SebaranKehatiKKJawaBarat_5, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_SebaranKehatiKKJawaBarat_5',
+            layerName: 'layer_SebaranKehatiKKJawaBarat_5',
+            pane: 'pane_SebaranKehatiKKJawaBarat_5',
+            onEachFeature: pop_SebaranKehatiKKJawaBarat_5,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.marker(latlng, style_SebaranKehatiKKJawaBarat_5_0(feature));
+            },
+        });
+        var cluster_SebaranKehatiKKJawaBarat_5 = new L.MarkerClusterGroup({showCoverageOnHover: false,
+            spiderfyDistanceMultiplier: 2});
+        cluster_SebaranKehatiKKJawaBarat_5.addLayer(layer_SebaranKehatiKKJawaBarat_5);
+
+        bounds_group.addLayer(layer_SebaranKehatiKKJawaBarat_5);
+        cluster_SebaranKehatiKKJawaBarat_5.addTo(map);
+        function pop_KTHJABAR_6(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2"><strong>No</strong><br />' + (feature.properties['No'] !== null ? autolinker.link(String(feature.properties['No']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>Nama KTH</strong><br />' + (feature.properties['Nama KTH'] !== null ? autolinker.link(String(feature.properties['Nama KTH']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>X</strong><br />' + (feature.properties['X'] !== null ? autolinker.link(String(feature.properties['X']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>Y</strong><br />' + (feature.properties['Y'] !== null ? autolinker.link(String(feature.properties['Y']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_KTHJABAR_6_0() {
+            return {
+                pane: 'pane_KTHJABAR_6',
+        rotationAngle: 0.0,
+        rotationOrigin: 'center center',
+        icon: L.icon({
+            iconUrl: 'markers/KTHJABAR_6.svg',
+            iconSize: [18.24, 18.24]
+        }),
+                interactive: true,
+            }
+        }
+        map.createPane('pane_KTHJABAR_6');
+        map.getPane('pane_KTHJABAR_6').style.zIndex = 406;
+        map.getPane('pane_KTHJABAR_6').style['mix-blend-mode'] = 'normal';
+        var layer_KTHJABAR_6 = new L.geoJson(json_KTHJABAR_6, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_KTHJABAR_6',
+            layerName: 'layer_KTHJABAR_6',
+            pane: 'pane_KTHJABAR_6',
+            onEachFeature: pop_KTHJABAR_6,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.marker(latlng, style_KTHJABAR_6_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_KTHJABAR_6);
+        map.addLayer(layer_KTHJABAR_6);
+        function pop_SumberAirJABAR_7(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2"><strong>KAWASAN</strong><br />' + (feature.properties['KAWASAN'] !== null ? autolinker.link(String(feature.properties['KAWASAN']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>KABUPATEN</strong><br />' + (feature.properties['KABUPATEN'] !== null ? autolinker.link(String(feature.properties['KABUPATEN']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>KECAMATAN</strong><br />' + (feature.properties['KECAMATAN'] !== null ? autolinker.link(String(feature.properties['KECAMATAN']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>DESA</strong><br />' + (feature.properties['DESA'] !== null ? autolinker.link(String(feature.properties['DESA']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>SUMBER AIR</strong><br />' + (feature.properties['SUMBER AIR'] !== null ? autolinker.link(String(feature.properties['SUMBER AIR']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>X</strong><br />' + (feature.properties['X'] !== null ? autolinker.link(String(feature.properties['X']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>Y</strong><br />' + (feature.properties['Y'] !== null ? autolinker.link(String(feature.properties['Y']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_SumberAirJABAR_7_0() {
+            return {
+                pane: 'pane_SumberAirJABAR_7',
+        rotationAngle: 0.0,
+        rotationOrigin: 'center center',
+        icon: L.icon({
+            iconUrl: 'markers/SumberAirJABAR_7.svg',
+            iconSize: [18.24, 18.24]
+        }),
+                interactive: true,
+            }
+        }
+        map.createPane('pane_SumberAirJABAR_7');
+        map.getPane('pane_SumberAirJABAR_7').style.zIndex = 407;
+        map.getPane('pane_SumberAirJABAR_7').style['mix-blend-mode'] = 'normal';
+        var layer_SumberAirJABAR_7 = new L.geoJson(json_SumberAirJABAR_7, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_SumberAirJABAR_7',
+            layerName: 'layer_SumberAirJABAR_7',
+            pane: 'pane_SumberAirJABAR_7',
+            onEachFeature: pop_SumberAirJABAR_7,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.marker(latlng, style_SumberAirJABAR_7_0(feature));
+            },
+        });
+        var cluster_SumberAirJABAR_7 = new L.MarkerClusterGroup({showCoverageOnHover: false,
+            spiderfyDistanceMultiplier: 2});
+        cluster_SumberAirJABAR_7.addLayer(layer_SumberAirJABAR_7);
+
+        bounds_group.addLayer(layer_SumberAirJABAR_7);
+        cluster_SumberAirJABAR_7.addTo(map);
+        function pop_SatwaPrioritasKKJabar_8(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2"><strong>Nama Ilmiah</strong><br />' + (feature.properties['NAMIL'] !== null ? autolinker.link(String(feature.properties['NAMIL']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>Nama Lokal</strong><br />' + (feature.properties['NAMLOK'] !== null ? autolinker.link(String(feature.properties['NAMLOK']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>X</strong><br />' + (feature.properties['X'] !== null ? autolinker.link(String(feature.properties['X']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2"><strong>Y</strong><br />' + (feature.properties['Y'] !== null ? autolinker.link(String(feature.properties['Y']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_SatwaPrioritasKKJabar_8_0() {
+            return {
+                pane: 'pane_SatwaPrioritasKKJabar_8',
+        rotationAngle: 0.0,
+        rotationOrigin: 'center center',
+        icon: L.icon({
+            iconUrl: 'markers/SatwaPrioritasKKJabar_8.svg',
+            iconSize: [18.24, 18.24]
+        }),
+                interactive: true,
+            }
+        }
+        map.createPane('pane_SatwaPrioritasKKJabar_8');
+        map.getPane('pane_SatwaPrioritasKKJabar_8').style.zIndex = 408;
+        map.getPane('pane_SatwaPrioritasKKJabar_8').style['mix-blend-mode'] = 'normal';
+        var layer_SatwaPrioritasKKJabar_8 = new L.geoJson(json_SatwaPrioritasKKJabar_8, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_SatwaPrioritasKKJabar_8',
+            layerName: 'layer_SatwaPrioritasKKJabar_8',
+            pane: 'pane_SatwaPrioritasKKJabar_8',
+            onEachFeature: pop_SatwaPrioritasKKJabar_8,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.marker(latlng, style_SatwaPrioritasKKJabar_8_0(feature));
+            },
+        });
+        var cluster_SatwaPrioritasKKJabar_8 = new L.MarkerClusterGroup({showCoverageOnHover: false,
+            spiderfyDistanceMultiplier: 2});
+        cluster_SatwaPrioritasKKJabar_8.addLayer(layer_SatwaPrioritasKKJabar_8);
+
+        bounds_group.addLayer(layer_SatwaPrioritasKKJabar_8);
+        cluster_SatwaPrioritasKKJabar_8.addTo(map);
+        const url = {"Nominatim": "https://nominatim.openstreetmap.org/search?format=geojson&addressdetails=1&",
+        "BAN": "https://api-adresse.data.gouv.fr/search/?"}
+        var photonControl = L.control.photon({
+            url: url["Nominatim"],
+            feedbackLabel: '',
+            position: 'topleft',
+            includePosition: true,
+            initial: true,
+            // resultsHandler: myHandler,
+        }).addTo(map);
+        photonControl._container.childNodes[0].style.borderRadius="10px"
+        // Create a variable to store the geoJSON data
+        var x = null;
+        // Create a variable to store the marker
+        var marker = null;
+        // Add an event listener to the Photon control to create a marker from the returned geoJSON data
+        var z = null;
+        photonControl.on('selected', function(e) {
+            console.log(photonControl.search.resultsContainer);
+            if (x != null) {
+                map.removeLayer(obj3.marker);
+                map.removeLayer(x);
+            }
+            obj2.gcd = e.choice;
+            x = L.geoJSON(obj2.gcd).addTo(map);
+            var label = typeof obj2.gcd.properties.label === 'undefined' ? obj2.gcd.properties.display_name : obj2.gcd.properties.label;
+            obj3.marker = L.marker(x.getLayers()[0].getLatLng()).bindPopup(label).addTo(map);
+            map.setView(x.getLayers()[0].getLatLng(), 17);
+            z = typeof e.choice.properties.label === 'undefined'? e.choice.properties.display_name : e.choice.properties.label;
+            console.log(e);
+            e.target.input.value = z;
+        });
+        var search = document.getElementsByClassName("leaflet-photon leaflet-control")[0];
+        search.classList.add("leaflet-control-search")
+        search.style.display = "flex";
+        search.style.backgroundColor="rgba(255,255,255,0.5)" 
+
+        // Créer le nouvel élément bouton
+        var button = document.createElement("div");
+        button.id = "gcd-button-control";
+        button.className = "gcd-gl-btn fa fa-search search-button";
+
+        // Ajouter le bouton à l'élément parent
+        search.insertBefore(button, search.firstChild);
+        last = search.lastChild;
+        last.style.display = "none";
+        button.addEventListener("click", function (e) {
+            if (last.style.display === "none") {
+                last.style.display = "block";
+            } else {
+                last.style.display = "none";
+            }
+        });
+        var overlaysTree = [
+            {label: '<img src="legend/SatwaPrioritasKKJabar_8.png" /> Satwa Prioritas KK Jabar', layer: cluster_SatwaPrioritasKKJabar_8},
+            {label: '<img src="legend/SumberAirJABAR_7.png" /> Sumber Air JABAR', layer: cluster_SumberAirJABAR_7},
+            {label: '<img src="legend/KTHJABAR_6.png" /> KTH JABAR', layer: layer_KTHJABAR_6},
+            {label: '<img src="legend/SebaranKehatiKKJawaBarat_5.png" /> Sebaran Kehati KK Jawa Barat', layer: cluster_SebaranKehatiKKJawaBarat_5},
+            {label: '<img src="legend/PermasalahanKKJabar_4.png" /> Permasalahan KK Jabar', layer: layer_PermasalahanKKJabar_4},
+            {label: '<img src="legend/RisalahKawasan_3.png" /> Risalah Kawasan', layer: layer_RisalahKawasan_3},
+            {label: 'Blok Pengelolaan KK Jabar<br /><table><tr><td style="text-align: center;"><img src="legend/BlokPengelolaanKKJabar_2_BelumPenataan0.png" /></td><td>Belum Penataan</td></tr><tr><td style="text-align: center;"><img src="legend/BlokPengelolaanKKJabar_2_Khusus1.png" /></td><td>Khusus</td></tr><tr><td style="text-align: center;"><img src="legend/BlokPengelolaanKKJabar_2_Pemanfaatan2.png" /></td><td>Pemanfaatan</td></tr><tr><td style="text-align: center;"><img src="legend/BlokPengelolaanKKJabar_2_Perlindungan3.png" /></td><td>Perlindungan</td></tr><tr><td style="text-align: center;"><img src="legend/BlokPengelolaanKKJabar_2_PerlindunganBahari4.png" /></td><td>Perlindungan Bahari</td></tr><tr><td style="text-align: center;"><img src="legend/BlokPengelolaanKKJabar_2_Rehabilitasi5.png" /></td><td>Rehabilitasi</td></tr><tr><td style="text-align: center;"><img src="legend/BlokPengelolaanKKJabar_2_ReligiBudayaSejarah6.png" /></td><td>Religi Budaya Sejarah</td></tr><tr><td style="text-align: center;"><img src="legend/BlokPengelolaanKKJabar_2_Tradisional7.png" /></td><td>Tradisional</td></tr></table>', layer: layer_BlokPengelolaanKKJabar_2},
+            {label: "Google Hybrid", layer: layer_GoogleHybrid_1},
+            {label: "Google Road", layer: layer_GoogleRoad_0},]
+        var lay = L.control.layers.tree(null, overlaysTree,{
+            //namedToggle: true,
+            //selectorBack: false,
+            //closedSymbol: '&#8862; &#x1f5c0;',
+            //openedSymbol: '&#8863; &#x1f5c1;',
+            //collapseAll: 'Collapse all',
+            //expandAll: 'Expand all',
+            collapsed: true,
+        });
+        lay.addTo(map);
+        setBounds();
+        map.addControl(new L.Control.Search({
+            layer: cluster_RisalahKawasan_3,
+            initial: false,
+            hideMarkerOnCollapse: true,
+            propertyName: 'N_KWS'}));
+        if (typeof url === 'undefined') {
+            document.getElementsByClassName('search-button')[0].className += ' fa fa-binoculars';
+        } else {
+            document.getElementsByClassName('search-button')[1].className += ' fa fa-binoculars';
+        }
+        resetLabels([layer_SebaranKehatiKKJawaBarat_5]);
+        map.on("zoomend", function(){
+            resetLabels([layer_SebaranKehatiKKJawaBarat_5]);
+        });
+        map.on("layeradd", function(){
+            resetLabels([layer_SebaranKehatiKKJawaBarat_5]);
+        });
+        map.on("layerremove", function(){
+            resetLabels([layer_SebaranKehatiKKJawaBarat_5]);
+        });
+        </script>
+    </body>
+</html>
